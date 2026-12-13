@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LocalizationForge — editor de localização e tradução para jogos</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#14102b;color:#f1eaff}
+  header{display:flex;align-items:center;gap:14px;padding:16px 20px;background:#201640;border-bottom:3px solid #37e0c8;flex-wrap:wrap}
+  #mascot{width:48px;height:48px;image-rendering:pixelated;background:#2e1d57;border-radius:8px;padding:4px}
+  h1{margin:0;font-size:1.7rem} h1 .forge{color:#37e0c8}
+  .sub{opacity:.88;font-size:.95rem;margin-top:2px;max-width:920px}
+  main{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:16px;max-width:1400px;margin:0 auto}
+  main>*{min-width:0}
+  .full{grid-column:1/-1}
+  .card{background:#201640;border:1px solid #3d2a6b;border-radius:12px;padding:14px;margin-bottom:16px}
+  .card h2{margin:0 0 10px;font-size:1.05rem;color:#37e0c8}
+  label{display:block;font-size:.85rem;margin:10px 0 4px;opacity:.92}
+  input,select,textarea{width:100%;padding:8px;border-radius:8px;border:1px solid #4c3685;background:#14102b;color:#f1eaff;font:inherit;min-width:0}
+  input[type=checkbox]{width:auto;accent-color:#37e0c8;transform:scale(1.25);margin-right:6px}
+  button{background:#6d28d9;color:#fff;border:0;border-radius:8px;padding:9px 13px;cursor:pointer;font-size:.92rem}
+  button:hover{background:#7c3aed} button.sec{background:#3d2a6b} button.sec:hover{background:#4c3685}
+  button.destaque{background:#37e0c8;color:#04241e;font-weight:700} button.destaque:hover{background:#5eead4}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .row>*{flex:1 1 auto;min-width:0}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 12px}
+  #msg{min-height:1.4em;margin-top:10px;color:#ffd98a;overflow-wrap:anywhere}
+  .legenda{font-size:.8rem;opacity:.87;margin-top:8px;line-height:1.55}
+  .lista{list-style:none;margin:0;padding:0}
+  .lista li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 6px;border-bottom:1px solid #3d2a6b;flex-wrap:wrap;cursor:pointer}
+  .lista li.ativo{background:#2e1d57;border-radius:8px}
+  .lista .txt{overflow-wrap:anywhere;min-width:0;font-size:.9rem;flex:1 1 160px}
+  .lista .botoes{display:flex;gap:5px;flex-wrap:wrap}
+  .mini{background:transparent;border:1px solid #4c3685;color:#e6dcff;padding:3px 8px;font-size:.82rem;border-radius:6px;cursor:pointer}
+  .mini:hover{background:#3d2a6b} .mini.excluir:hover{background:#8c3b4e}
+  .vazio{opacity:.75;font-size:.9rem}
+  code{font-family:ui-monospace,Consolas,monospace;font-size:.85em;color:#ffd98a;overflow-wrap:anywhere}
+  .chave{font-family:ui-monospace,Consolas,monospace;color:#37e0c8;overflow-wrap:anywhere}
+  .chip{display:inline-block;padding:1px 7px;border-radius:99px;font-size:.72rem;font-weight:700;margin:1px 2px 1px 0}
+  .chip.ok{background:#0d4d3f;color:#7bf0d4}.chip.falta{background:#5c2436;color:#ffb3c2}.chip.prob{background:#5c4a12;color:#ffd98a}
+  table{width:100%;border-collapse:collapse;font-size:.88rem}
+  th,td{padding:7px 6px;border-bottom:1px solid #3d2a6b;text-align:left;vertical-align:top;overflow-wrap:anywhere}
+  th{color:#37e0c8;font-size:.8rem}
+  tr.linha{cursor:pointer} tr.linha:hover{background:#2e1d57} tr.linha.ativo{background:#2e1d57}
+  .barra{height:10px;background:#14102b;border:1px solid #4c3685;border-radius:99px;overflow:hidden;min-width:70px}
+  .barra>i{display:block;height:100%;background:#37e0c8}
+  .barra.prob>i{background:#f5b942}
+  #qaLista li{cursor:pointer}
+  .qaTipo{font-weight:700;color:#ffd98a}
+  /* previa: cena + caixa de dialogo */
+  #stageWrap{position:relative;width:100%;aspect-ratio:16/10;min-height:320px;background:linear-gradient(#7ec8f7 0 55%,#8fd07a 55% 100%);border:1px solid #4c3685;border-radius:10px;overflow:hidden;color:#17203a}
+  #cena .sol{position:absolute;right:9%;top:8%;font-size:42px}
+  #cena .arvore{position:absolute;left:5%;top:24%;font-size:58px}
+  #cena .personagem{position:absolute;left:12%;bottom:34%;width:72px;height:72px;image-rendering:pixelated}
+  #hudChips{position:absolute;left:0;right:0;top:0;display:flex;gap:8px;padding:8px;flex-wrap:wrap;z-index:2}
+  .hudBtn{background:rgba(20,16,43,.88);color:#f1eaff;border:2px solid rgba(255,255,255,.55);border-radius:10px;padding:7px 11px;font-size:.88rem;font-weight:600}
+  #dialogo{position:absolute;left:4%;right:4%;bottom:14px;z-index:3;background:rgba(20,16,43,.93);color:#f1eaff;border:3px solid #f5b942;border-radius:14px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  #dialogoNome{font-weight:800;color:#ffd166;font-size:.95rem}
+  #dialogoTexto{margin-top:3px;font-size:1.12rem;line-height:1.45;overflow-wrap:anywhere;min-height:1.5em}
+  #dialogoChave{margin-top:6px;font-size:.75rem;opacity:.75;font-family:ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+  #saida{font-family:ui-monospace,Consolas,monospace;font-size:.78rem;line-height:1.45;white-space:pre;min-height:150px}
+  @media (max-width:820px){main{grid-template-columns:1fr}.grid3{grid-template-columns:1fr 1fr}}
+  @media (max-width:480px){.grid2,.grid3{grid-template-columns:1fr}h1{font-size:1.4rem}
+    #cena .arvore{font-size:40px}#stageWrap{min-height:300px}}
+</style>
+</head>
+<body>
+<header>
+  <canvas id="mascot" width="16" height="16" aria-label="Mascote Lia"></canvas>
+  <div>
+    <h1>Localization<span class="forge">Forge</span></h1>
+    <div class="sub">Editor de localização e tradução para jogos — chaves com contexto, texto-fonte em pt-BR e traduções por idioma, variáveis <code>{nome}</code>, pluralização, QA automático, cobertura, pseudo-localização e pré-visualização em caixa de diálogo.</div>
+  </div>
+</header>
+<main>
+  <section class="full">
+    <div class="card">
+      <h2>🌍 Conjunto de textos</h2>
+      <div class="row" style="margin-top:0">
+        <div style="flex:2 1 220px"><label for="nomeConjunto" style="margin-top:0">Nome do conjunto</label><input id="nomeConjunto" type="text" placeholder="Ex.: Textos do meu jogo"></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnPreset" class="sec">📂 Exemplo: Textos de Aurel</button></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnNovo" class="sec">✨ Conjunto novo</button></div>
+        <div style="flex:0 1 auto;align-self:end"><button id="btnBibliotecaSalvar">💾 Salvar na biblioteca</button></div>
+      </div>
+      <div id="msg" role="status"></div>
+      <div class="legenda">A página abre com <b>“Textos de Aurel”</b>, um <b>exemplo genérico</b> para brincar sem medo — <b>não é cânone</b> de nenhum jogo. São 18 chaves com pt-BR (fonte), inglês e espanhol completos e francês parcial com problemas plantados de propósito, para o QA mostrar o que sabe fazer. Tudo é salvo automaticamente neste navegador.</div>
+      <label>Biblioteca (conjuntos salvos neste navegador)</label>
+      <ul class="lista" id="bibliotecaLista"></ul>
+    </div>
+  </section>
+
+  <section>
+    <div class="card" id="cardChaves">
+      <h2>🔑 Chaves</h2>
+      <div class="grid3">
+        <div><label for="busca">Buscar</label><input id="busca" type="text" placeholder="chave ou texto…"></div>
+        <div><label for="prefixo">Prefixo da chave</label><input id="prefixo" type="text" placeholder="Ex.: menu."></div>
+        <div><label for="filtro">Filtro</label><select id="filtro">
+          <option value="todas">Todas</option><option value="faltando">Só faltando</option><option value="problema">Só com problema</option>
+        </select></div>
+      </div>
+      <div class="grid2">
+        <div><label for="filtroIdioma">Idioma do filtro</label><select id="filtroIdioma"></select></div>
+        <div style="align-self:end"><button id="btnNovaChave" class="destaque" style="width:100%">➕ Nova chave</button></div>
+      </div>
+      <div class="legenda" id="resumoChaves"></div>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>Chave</th><th>Fonte (pt-BR)</th><th>Idiomas</th><th></th></tr></thead>
+        <tbody id="tabelaChaves"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card" id="cardQA">
+      <h2>📊 Cobertura e QA automático</h2>
+      <div style="overflow-x:auto"><table>
+        <thead><tr><th>Idioma</th><th>Traduzido</th><th></th><th>Sem problemas</th><th></th></tr></thead>
+        <tbody id="tabelaCobertura"></tbody>
+      </table></div>
+      <label id="qaTitulo">Problemas encontrados</label>
+      <ul class="lista" id="qaLista"></ul>
+      <div class="legenda">O QA confere: tradução faltando, forma de plural faltando, variáveis divergentes (faltando/sobrando), comprimento suspeito (&gt;180% ou &lt;30% da fonte), pontuação final divergente, espaços duplos ou nas pontas, placeholder malformado e chave duplicada. Clique num problema para ir à chave.</div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card" id="cardEditor">
+      <h2>✏️ Editor da chave</h2>
+      <div class="grid2">
+        <div><label for="edChave">Chave</label><input id="edChave" type="text" placeholder="menu.jogar"></div>
+        <div><label for="edContexto">Contexto / nota para o tradutor</label><input id="edContexto" type="text" placeholder="Botão principal do menu"></div>
+      </div>
+      <label><input type="checkbox" id="edPlural"> Texto com plural (formas <b>one</b> / <b>other</b>, escolhidas pela quantidade)</label>
+      <div id="edFonte"></div>
+      <div id="edTraducoes"></div>
+      <div class="grid3">
+        <div><label for="novoCodigo">Novo idioma (código)</label><input id="novoCodigo" type="text" placeholder="de, ja, it…"></div>
+        <div><label for="novoNome">Nome do idioma</label><input id="novoNome" type="text" placeholder="Alemão"></div>
+        <div style="align-self:end"><button id="btnAddIdioma" class="sec" style="width:100%">➕ Adicionar idioma</button></div>
+      </div>
+      <div class="legenda">Idiomas sugeridos: <b>en</b> inglês, <b>es</b> espanhol, <b>fr</b> francês, <b>de</b> alemão, <b>ja</b> japonês — ou qualquer código customizado. Variáveis vão entre chaves: <code>{nome}</code>, <code>{quantidade}</code>. Regras de plural (simplificadas): en/es/de/pt usam <b>one</b> só com 1; fr usa <b>one</b> com 0 e 1; ja usa sempre <b>other</b>.</div>
+    </div>
+
+    <div class="card" id="cardPreview">
+      <h2>💬 Pré-visualização</h2>
+      <div class="grid3">
+        <div><label for="pvChave">Chave</label><select id="pvChave"></select></div>
+        <div><label for="pvIdioma">Idioma</label><select id="pvIdioma"></select></div>
+        <div><label for="pvQtd">Quantidade (plural)</label><input id="pvQtd" type="number" value="2" min="0" step="1"></div>
+      </div>
+      <div id="pvVars" class="grid3"></div>
+      <div id="stageWrap" style="margin-top:12px">
+        <div id="cena" aria-hidden="true"><span class="sol">☀️</span><span class="arvore">🌳</span>
+          <canvas class="personagem" id="personagem" width="16" height="16"></canvas></div>
+        <div id="hudChips"></div>
+        <div id="dialogo">
+          <div id="dialogoNome">Lia</div>
+          <div id="dialogoTexto"></div>
+          <div id="dialogoChave"></div>
+        </div>
+      </div>
+      <div class="legenda">Troque o idioma (inclusive <b>pseudo-localização</b>, que acentua e expande a fonte em ~40% para testar o layout), os valores das variáveis e a quantidade — o plural é aplicado na hora. Se a tradução faltar, a prévia cai para a fonte e avisa.</div>
+    </div>
+
+    <div class="card" id="cardExport">
+      <h2>⬇ Exportar / importar</h2>
+      <div class="grid2">
+        <div><label for="expIdioma">Idioma da exportação</label><select id="expIdioma"></select></div>
+        <div><label for="expFormato">Formato</label><select id="expFormato">
+          <option value="json-idioma">JSON do idioma {chave: texto}</option>
+          <option value="csv">CSV (chave, contexto, fonte, idiomas…)</option>
+          <option value="po">PO simples (msgid/msgstr)</option>
+          <option value="projeto">JSON do projeto (LocalizationForge)</option>
+        </select></div>
+      </div>
+      <div class="row">
+        <button id="btnExportar" class="destaque">⬇ Gerar e baixar</button>
+        <button id="btnImportarIdioma" class="sec">⬆ Importar JSON do idioma (mesclar)</button>
+        <button id="btnImportarProjeto" class="sec">⬆ Importar JSON do projeto</button>
+      </div>
+      <label for="saida">Conteúdo gerado / cole aqui para importar</label>
+      <textarea id="saida" spellcheck="false" placeholder="A exportação aparece aqui. Para importar, cole o JSON e aperte o botão de importar."></textarea>
+      <div class="legenda">Plural no JSON/CSV: a chave vira <code>chave.one</code> e <code>chave.other</code>. No PO, plural usa <code>msgid</code>/<code>msgid_plural</code>/<code>msgstr[0]</code>/<code>msgstr[1]</code>. Importar JSON de idioma <b>mescla</b>: atualiza chaves existentes e cria as novas. Importações inválidas são recusadas sem trocar o conjunto atual.</div>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const clone=o=>JSON.parse(JSON.stringify(o));
+/* ---------- mascote Lia (mesmo mapa da família Forge) ---------- */
+const LIA_COLORS={H:"#99293f",S:"#eaa886",E:"#2f6fd0",B:"#23232b",W:"#f5f5f5"};
+const LIA_MAP=["....HHHHHHHH....","...HHHHHHHHHH...","..HHHHHHHHHHHH..","..HHSSSSSSSSHH..","..HSSSSSSSSSSH..","..HSSESSSSESSH..","..HSSSSSSSSSSH..","...SSSSSSSSSS...","...SSSSSSSSSS...","....HHHHHHHH....","...HHHHHHHHHH...","..HHHHBBBBHHHH..","..HHHBBBBBBHHH..","..HHBBBBBBBBHH..","...BBBBBBBBBB...","...WW......WW..."];
+function drawLiaInto(c){const x=c.getContext("2d");x.clearRect(0,0,16,16);LIA_MAP.forEach((r,y)=>{for(let i=0;i<16;i++){const col=LIA_COLORS[r[i]];if(col){x.fillStyle=col;x.fillRect(i,y,1,1);}}});}
+drawLiaInto($("mascot")); drawLiaInto($("personagem"));
+
+/* ---------- modelo ----------
+   conjunto: {name, languages:[{code,label}], entries:[{id,key,context,plural,
+     source: "texto" | {one,other}, translations:{code:"texto"|{one,other}}}]}
+   fonte = pt-BR. Plural sempre {one,other}. */
+let seq=0;
+const uid=()=>"e"+(++seq)+"-"+Date.now().toString(36);
+function normText(v,plural){
+  if(plural){ if(v&&typeof v==="object") return {one:String(v.one||""),other:String(v.other||"")};
+    return {one:"",other:String(v||"")}; }
+  if(v&&typeof v==="object") return String(v.other||v.one||"");
+  return String(v||"");
+}
+function formsOf(entry,value){ return entry.plural?[["one",value.one],["other",value.other]]:[["",value]]; }
+function isEmptyText(entry,value){ return formsOf(entry,value).every(([,t])=>!String(t).trim()); }
+function isFullText(entry,value){ return formsOf(entry,value).every(([,t])=>String(t).trim()!==""); }
+
+/* ---------- preset: Textos de Aurel (exemplo generico, nao-canon) ----------
+   pt/en/es completos; fr parcial com 11 problemas plantados (ver QA). */
+function preset(){
+  const L=[{code:"en",label:"Inglês"},{code:"es",label:"Espanhol"},{code:"fr",label:"Francês"}];
+  const rows=[
+    ["menu.jogar","Botão principal do menu","Jogar","Play","Jugar","Jouer"],
+    ["menu.opcoes","Botão de configurações","Opções","Options","Opciones","Options"],
+    ["menu.sair","Botão para fechar o jogo","Sair do jogo","Exit game","Salir del juego"," Quitter"],
+    ["hud.vida","HUD de vida do herói","Vida: {atual}/{maximo}","Health: {atual}/{maximo}","Vida: {atual}/{maximo}","Vie : {atual}/{maximo}"],
+    ["hud.ouro","HUD de moedas","Ouro: {quantidade}","Gold: {quantidade}","Oro: {quantidade}","Or : {quantidade}"],
+    ["dialogo.saudacao","Lia recebendo o jogador","Olá, {nome}! Bem-vindo a Aurel.","Hello, {nome}! Welcome to Aurel.","¡Hola, {nome}! Bienvenido a Aurel.","Bonjour ! Bienvenue à Aurel."],
+    ["dialogo.despedida","Lia se despedindo","Até logo, {nome}.","See you soon, {nome}.","Hasta luego, {nome}.",""],
+    ["item.pocao","Nome do item no inventário","Poção de cura","Healing potion","Poción de curación","Potion de soin"],
+    ["item.espada","Nome do item no inventário","Espada de madeira","Wooden sword","Espada de madera","Épée {en bois"],
+    ["missao.concluida","Aviso ao terminar uma missão","Missão concluída!","Mission complete!","¡Misión completada!","Mission terminée"],
+    ["erro.salvar","Mensagem de erro ao salvar","Não foi possível salvar o jogo.","Could not save the game.","No se pudo guardar el juego.","Impossible  de sauvegarder la partie."],
+    ["loja.comprar","Botão de compra na loja","Comprar por {preco} moedas","Buy for {preco} coins","Comprar por {preco} monedas","Acheter pour {preco} pièces {bonus}"],
+    ["loja.vender","Botão de venda na loja","Vender","Sell","Vender",""],
+    ["ajuda.controles","Tutorial de movimento","Use as setas para se mover.","Use the arrow keys to move.","Usa las flechas para moverte.","Utilisez les touches fléchées du clavier pour déplacer votre personnage dans le monde."],
+    ["ajuda.pausar","Tutorial de pausa","Pressione Esc para pausar.","Press Esc to pause.","Pulsa Esc para pausar.","Pause."],
+    ["sistema.carregando","Tela de carregamento","Carregando...","Loading...","Cargando...","Chargement..."],
+    ["vitoria.titulo","Título da tela de vitória","Você venceu!","You won!","¡Ganaste!","Vous avez gagné !"]
+  ];
+  const entries=rows.map(([key,context,source,en,es,fr])=>({id:uid(),key,context,plural:false,
+    source,translations:{en,es,fr}}));
+  entries.splice(9,0,{id:uid(),key:"missao.coletar",context:"Contador de cristais da missão",plural:true,
+    source:{one:"{quantidade} cristal coletado",other:"{quantidade} cristais coletados"},
+    translations:{en:{one:"{quantidade} crystal collected",other:"{quantidade} crystals collected"},
+      es:{one:"{quantidade} cristal recogido",other:"{quantidade} cristales recogidos"},
+      fr:{one:"",other:"{quantidade} cristaux ramassés"}}});
+  return {name:"Textos de Aurel",languages:L,entries};
+}
+function emptySet(){
+  return {name:"Meus textos",languages:[{code:"en",label:"Inglês"},{code:"es",label:"Espanhol"},
+    {code:"fr",label:"Francês"},{code:"de",label:"Alemão"},{code:"ja",label:"Japonês"}],
+    entries:[{id:uid(),key:"menu.jogar",context:"Botão principal",plural:false,source:"Jogar",
+      translations:{en:"",es:"",fr:"",de:"",ja:""}}]};
+}
+
+/* ---------- plural (regras simplificadas) ---------- */
+function pluralForm(code,n){
+  const c=String(code||"").toLowerCase().split("-")[0];
+  if(["ja","zh","ko","vi","th"].includes(c)) return "other";       // sem distincao de plural
+  if(c==="fr") return (n===0||n===1)?"one":"other";                // frances: 0 e 1 = one
+  return n===1?"one":"other";                                      // pt/en/es/de e customizados
+}
+function pickText(entry,value,code,qty){
+  if(!entry.plural) return value;
+  const f=pluralForm(code,qty);
+  return value[f]||value.other||value.one||"";
+}
+
+/* ---------- placeholders / variaveis ---------- */
+const VAR_RE=/\{([A-Za-z0-9_]+)\}/g;
+function varsOf(text){ const s=new Set(); let m; VAR_RE.lastIndex=0;
+  while((m=VAR_RE.exec(String(text||"")))) s.add(m[1]); return s; }
+function malformed(text){
+  const t=String(text||"");
+  const rest=t.replace(/\{[A-Za-z0-9_]+\}/g,"");
+  return rest.includes("{")||rest.includes("}");
+}
+function finalPunct(text){ const t=String(text||"").trim();
+  if(t.endsWith("...")) return "...";
+  const m=t.match(/([.!?…:;])$/); return m?m[1]:""; }
+
+/* ---------- QA ---------- */
+function qaOf(set){
+  const issues=[];
+  const seen=new Map();
+  for(const e of set.entries){
+    if(seen.has(e.key)) issues.push({key:e.key,lang:null,type:"chave-duplicada",
+      detail:"a chave "+e.key+" aparece mais de uma vez"});
+    else seen.set(e.key,e);
+  }
+  for(const e of set.entries){
+    // fonte: placeholder malformado / espacos
+    for(const [form,src] of formsOf(e,e.source)){
+      if(malformed(src)) issues.push({key:e.key,lang:"pt",type:"placeholder-malformado",
+        detail:"fonte"+(form?" ("+form+")":"")+": placeholder malformado em \""+src+"\""});
+      else if(src&&(src!==src.trim()||/ {2,}/.test(src)))
+        issues.push({key:e.key,lang:"pt",type:"espacos",detail:"fonte: espaços duplos ou nas pontas"});
+    }
+    for(const lang of set.languages){
+      const code=lang.code;
+      const value=normText(e.translations[code],e.plural);
+      if(isEmptyText(e,value)){
+        issues.push({key:e.key,lang:code,type:"faltando",detail:code+": tradução faltando"});
+        continue;
+      }
+      for(const [form,src] of formsOf(e,e.source)){
+        const txt=e.plural?value[form]:value;
+        const rot=code+(form?" ("+form+")":"");
+        if(e.plural&&!String(txt).trim()){
+          issues.push({key:e.key,lang:code,type:"plural-faltando",
+            detail:rot+": forma de plural \""+form+"\" faltando"}); continue;
+        }
+        if(malformed(txt)){
+          issues.push({key:e.key,lang:code,type:"placeholder-malformado",
+            detail:rot+": placeholder malformado em \""+txt+"\""}); continue;
+        }
+        const sv=varsOf(src), tv=varsOf(txt);
+        for(const v of sv) if(!tv.has(v)) issues.push({key:e.key,lang:code,type:"variavel-faltando",
+          detail:rot+": variável {"+v+"} da fonte não aparece na tradução"});
+        for(const v of tv) if(!sv.has(v)) issues.push({key:e.key,lang:code,type:"variavel-sobrando",
+          detail:rot+": variável {"+v+"} não existe na fonte"});
+        if(txt!==txt.trim()||/ {2,}/.test(txt)) issues.push({key:e.key,lang:code,type:"espacos",
+          detail:rot+": espaços duplos ou nas pontas"});
+        if(src.trim().length>=4){
+          const ratio=txt.trim().length/src.trim().length;
+          if(ratio>1.8) issues.push({key:e.key,lang:code,type:"comprimento-longo",
+            detail:rot+": "+Math.round(ratio*100)+"% do comprimento da fonte (>180%)"});
+          else if(ratio<0.3) issues.push({key:e.key,lang:code,type:"comprimento-curto",
+            detail:rot+": "+Math.round(ratio*100)+"% do comprimento da fonte (<30%)"});
+        }
+        if(finalPunct(src)!==finalPunct(txt)) issues.push({key:e.key,lang:code,type:"pontuacao",
+          detail:rot+": pontuação final \""+(finalPunct(txt)||"nenhuma")+"\" difere da fonte \""+(finalPunct(src)||"nenhuma")+"\""});
+      }
+    }
+  }
+  return issues;
+}
+function coverageOf(set){
+  const issues=qaOf(set); const total=set.entries.length;
+  const out={};
+  const langs=[{code:"pt",label:"Português (fonte)"},...set.languages];
+  for(const lang of langs){
+    let translated=0;
+    for(const e of set.entries){
+      const v=lang.code==="pt"?e.source:normText(e.translations[lang.code],e.plural);
+      if(isFullText(e,v)) translated++;
+    }
+    const badKeys=new Set(issues.filter(i=>i.lang===lang.code||(lang.code==="pt"&&i.lang===null)).map(i=>i.key));
+    const clean=set.entries.filter(e=>!badKeys.has(e.key)).length;
+    out[lang.code]={label:lang.label,total,translated,
+      translatedPct:total?Math.round(translated/total*1000)/10:100,
+      clean,cleanPct:total?Math.round(clean/total*1000)/10:100,
+      issues:issues.filter(i=>i.lang===lang.code||(lang.code==="pt"&&i.lang===null)).length};
+  }
+  return out;
+}
+
+/* ---------- pseudo-localizacao ---------- */
+const ACCENT={a:"á",e:"é",i:"í",o:"ó",u:"ú",c:"ç",n:"ñ",A:"Á",E:"É",I:"Í",O:"Ó",U:"Ú",C:"Ç",N:"Ñ"};
+function pseudo(text){
+  const t=String(text||"");
+  const parts=t.split(/(\{[A-Za-z0-9_]+\})/g);
+  const accented=parts.map(p=>/^\{/.test(p)?p:p.replace(/[aeioucnAEIOUCN]/g,ch=>ACCENT[ch])).join("");
+  const visible=t.replace(/\{[A-Za-z0-9_]+\}/g,"").length;
+  const pad="·".repeat(Math.max(2,Math.ceil(visible*0.4)));
+  return "[!! "+accented+" "+pad+" !!]";
+}
+
+/* ---------- exportacoes (strings) ---------- */
+function flatEntries(set,code){ // [{flatKey, source, text}]
+  const out=[];
+  for(const e of set.entries){
+    const v=code==="pt"?e.source:normText(e.translations[code],e.plural);
+    if(e.plural){ out.push({flatKey:e.key+".one",source:e.source.one,text:v.one});
+      out.push({flatKey:e.key+".other",source:e.source.other,text:v.other}); }
+    else out.push({flatKey:e.key,source:e.source,text:v});
+  }
+  return out;
+}
+function exportLangJSON(set,code){
+  const obj={}; for(const f of flatEntries(set,code)) obj[f.flatKey]=f.text;
+  return JSON.stringify(obj,null,2)+"\n";
+}
+function csvCell(s){ s=String(s??""); return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
+function exportCSV(set){
+  const codes=set.languages.map(l=>l.code);
+  const lines=[["chave","contexto","fonte (pt-BR)",...codes].map(csvCell).join(",")];
+  for(const e of set.entries){
+    const forms=e.plural?["one","other"]:[""];
+    for(const form of forms){
+      const src=e.plural?e.source[form]:e.source;
+      const row=[e.key+(form?"."+form:""),e.context||"",src];
+      for(const code of codes){ const v=normText(e.translations[code],e.plural);
+        row.push(e.plural?v[form]:v); }
+      lines.push(row.map(csvCell).join(","));
+    }
+  }
+  return lines.join("\n")+"\n";
+}
+function poEsc(s){ return String(s??"").replace(/\\/g,"\\\\").replace(/"/g,'\\"').replace(/\n/g,"\\n"); }
+function exportPO(set,code){
+  const lines=["# LocalizationForge — "+set.name+" ("+code+")",'msgid ""','msgstr "Content-Type: text/plain; charset=UTF-8\\n"',""];
+  for(const e of set.entries){
+    const v=code==="pt"?e.source:normText(e.translations[code],e.plural);
+    if(e.context) lines.push("#. "+e.context.replace(/\n/g," "));
+    lines.push('msgctxt "'+poEsc(e.key)+'"');
+    if(e.plural){
+      lines.push('msgid "'+poEsc(e.source.one)+'"');
+      lines.push('msgid_plural "'+poEsc(e.source.other)+'"');
+      lines.push('msgstr[0] "'+poEsc(v.one)+'"');
+      lines.push('msgstr[1] "'+poEsc(v.other)+'"');
+    }else{
+      lines.push('msgid "'+poEsc(e.source)+'"');
+      lines.push('msgstr "'+poEsc(v)+'"');
+    }
+    lines.push("");
+  }
+  return lines.join("\n");
+}
+function exportProject(set){
+  return JSON.stringify({app:"localizationforge",version:1,name:set.name,
+    languages:set.languages,entries:set.entries.map(e=>({key:e.key,context:e.context||"",
+      plural:!!e.plural,source:e.source,translations:e.translations}))},null,2)+"\n";
+}
+
+/* ---------- validacao / importacao ---------- */
+function validateSet(raw){
+  if(!raw||typeof raw!=="object"||Array.isArray(raw)) return {ok:false,error:"o conteúdo não é um objeto JSON"};
+  if(raw.app!=="localizationforge") return {ok:false,error:"JSON de outro app (esperado app \"localizationforge\")"};
+  if(!Array.isArray(raw.languages)||!raw.languages.length) return {ok:false,error:"lista de idiomas ausente ou vazia"};
+  const codes=new Set();
+  for(const l of raw.languages){
+    if(!l||typeof l.code!=="string"||!/^[A-Za-z]{2,3}(-[A-Za-z0-9]+)?$/.test(l.code))
+      return {ok:false,error:"código de idioma inválido: "+JSON.stringify(l&&l.code)};
+    if(codes.has(l.code)) return {ok:false,error:"idioma duplicado: "+l.code};
+    codes.add(l.code);
+  }
+  if(!Array.isArray(raw.entries)) return {ok:false,error:"lista de chaves (entries) ausente"};
+  const keys=new Set(); const entries=[];
+  for(const e of raw.entries){
+    if(!e||typeof e.key!=="string"||!e.key.trim()) return {ok:false,error:"chave vazia ou inválida"};
+    if(keys.has(e.key)) return {ok:false,error:"chave duplicada no import: "+e.key};
+    keys.add(e.key);
+    const plural=!!e.plural;
+    const translations={};
+    for(const code of codes) translations[code]=normText(e.translations&&e.translations[code],plural);
+    entries.push({id:uid(),key:e.key,context:String(e.context||""),plural,
+      source:normText(e.source,plural),translations});
+  }
+  return {ok:true,set:{name:String(raw.name||"Sem nome"),
+    languages:raw.languages.map(l=>({code:l.code,label:String(l.label||l.code)})),entries}};
+}
+function importProjectText(text){
+  let raw; try{ raw=JSON.parse(text); }catch(e){ return {ok:false,error:"não é JSON válido"}; }
+  return validateSet(raw);
+}
+function duplicateRawKeys(text){
+  // detecta chaves repetidas no nivel superior do objeto JSON (JSON.parse esconderia)
+  const seen=new Set(); const re=/"((?:[^"\\]|\\.)*)"\s*:/g; let m,depth=0;
+  // varredura simples respeitando profundidade fora de strings
+  let inStr=false,esc=false; const positions=[];
+  for(let i=0;i<text.length;i++){ const ch=text[i];
+    if(inStr){ if(esc)esc=false; else if(ch==="\\")esc=true; else if(ch==='"')inStr=false; continue; }
+    if(ch==='"'){ inStr=true; positions.push({i,depth}); }
+    else if(ch==="{"||ch==="[") depth++;
+    else if(ch==="}"||ch==="]") depth--;
+  }
+  const top=new Set(positions.filter(p=>p.depth===1).map(p=>p.i));
+  while((m=re.exec(text))){ if(top.has(m.index)){ if(seen.has(m[1])) return m[1]; seen.add(m[1]); } }
+  return null;
+}
+function importLangJSONText(set,code,text){
+  let raw; try{ raw=JSON.parse(text); }catch(e){ return {ok:false,error:"não é JSON válido"}; }
+  if(!raw||typeof raw!=="object"||Array.isArray(raw)) return {ok:false,error:"esperado um objeto {chave: texto}"};
+  const dup=duplicateRawKeys(text);
+  if(dup) return {ok:false,error:"chave duplicada no import: "+dup};
+  for(const [k,v] of Object.entries(raw))
+    if(typeof v!=="string") return {ok:false,error:"valor não é texto na chave "+k};
+  if(code!=="pt"&&!set.languages.some(l=>l.code===code))
+    return {ok:false,error:"idioma não existe no conjunto: "+code};
+  let updated=0,created=0;
+  for(const [flatKey,value] of Object.entries(raw)){
+    const m=flatKey.match(/^(.*)\.(one|other)$/);
+    let entry=set.entries.find(e=>e.key===flatKey);
+    let form=null;
+    if(!entry&&m){ const base=set.entries.find(e=>e.key===m[1]&&e.plural);
+      if(base){ entry=base; form=m[2]; } }
+    if(!entry){
+      entry={id:uid(),key:flatKey,context:"criada na importação",plural:false,source:"",
+        translations:{}}; for(const l of set.languages) entry.translations[l.code]="";
+      set.entries.push(entry); created++;
+    }else updated++;
+    if(code==="pt"){
+      if(entry.plural) entry.source[form||"other"]=value; else entry.source=value;
+    }else{
+      entry.translations[code]=normText(entry.translations[code],entry.plural);
+      if(entry.plural) entry.translations[code][form||"other"]=value;
+      else entry.translations[code]=value;
+    }
+  }
+  return {ok:true,updated,created};
+}
+
+/* ---------- estado + persistencia ---------- */
+const LS_AUTO="localizationforge.autosave.v1", LS_LIB="localizationforge.library.v1";
+let set=preset();
+let selectedId=set.entries[0].id;
+let preview={key:"dialogo.saudacao",lang:"pt",qty:2,vars:{nome:"Lia",quantidade:"2",atual:"80",maximo:"100",preco:"30"}};
+function msg(t){ $("msg").textContent=t||""; }
+function autosave(){ try{ localStorage.setItem(LS_AUTO,exportProject(set)); }catch(e){} }
+function loadAutosave(){
+  try{ const t=localStorage.getItem(LS_AUTO); if(!t) return false;
+    const r=importProjectText(t); if(!r.ok) return false;
+    set=r.set; selectedId=set.entries[0]&&set.entries[0].id; return true;
+  }catch(e){ return false; }
+}
+function library(){ try{ return JSON.parse(localStorage.getItem(LS_LIB)||"[]"); }catch(e){ return []; } }
+function saveLibrary(lib){ try{ localStorage.setItem(LS_LIB,JSON.stringify(lib)); }catch(e){} }
+function selected(){ return set.entries.find(e=>e.id===selectedId)||set.entries[0]||null; }
+function esc(s){ return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+/* ---------- render ---------- */
+function langOptions(includePt,includePseudo){
+  let h=includePt?'<option value="pt">pt-BR (fonte)</option>':"";
+  h+=set.languages.map(l=>'<option value="'+esc(l.code)+'">'+esc(l.code)+" — "+esc(l.label)+"</option>").join("");
+  if(includePseudo) h+='<option value="pseudo">pseudo-localização</option>';
+  return h;
+}
+function renderSelects(){
+  const keep=(id,html,val)=>{ const el=$(id); el.innerHTML=html;
+    if([...el.options].some(o=>o.value===val)) el.value=val; };
+  keep("filtroIdioma",langOptions(false,false),$("filtroIdioma").value||"fr");
+  keep("expIdioma",langOptions(true,false),$("expIdioma").value||"en");
+  keep("pvIdioma",langOptions(true,true),preview.lang);
+  keep("pvChave",set.entries.map(e=>'<option value="'+esc(e.key)+'">'+esc(e.key)+"</option>").join(""),preview.key);
+}
+function entryStatus(e,code,issues){
+  const v=normText(e.translations[code],e.plural);
+  if(isEmptyText(e,v)) return "falta";
+  if(issues.some(i=>i.key===e.key&&i.lang===code)) return "prob";
+  return "ok";
+}
+function renderTable(issues){
+  const busca=$("busca").value.trim().toLowerCase(), prefixo=$("prefixo").value.trim();
+  const filtro=$("filtro").value, fLang=$("filtroIdioma").value;
+  const rows=set.entries.filter(e=>{
+    if(prefixo&&!e.key.startsWith(prefixo)) return false;
+    if(busca&&!(e.key.toLowerCase().includes(busca)||
+      JSON.stringify(e.source).toLowerCase().includes(busca))) return false;
+    if(filtro==="faltando"&&entryStatus(e,fLang,issues)!=="falta"&&
+       isFullText(e,normText(e.translations[fLang],e.plural))) return false;
+    if(filtro==="problema"&&!issues.some(i=>i.key===e.key&&(i.lang===fLang||i.lang===null))) return false;
+    return true;
+  });
+  $("resumoChaves").textContent="Mostrando "+rows.length+" de "+set.entries.length+" chaves · idiomas: pt-BR (fonte)"+
+    (set.languages.length?", "+set.languages.map(l=>l.code).join(", "):"");
+  $("tabelaChaves").innerHTML=rows.map(e=>{
+    const src=e.plural?e.source.other:e.source;
+    const chips=set.languages.map(l=>{ const st=entryStatus(e,l.code,issues);
+      return '<span class="chip '+st+'">'+esc(l.code)+(st==="ok"?" ✓":st==="falta"?" —":" !")+"</span>"; }).join("");
+    return '<tr class="linha'+(e.id===selectedId?" ativo":"")+'" data-id="'+e.id+'">'+
+      '<td><span class="chave">'+esc(e.key)+"</span>"+(e.plural?' <span class="chip prob">plural</span>':"")+"</td>"+
+      "<td>"+esc(src)+"</td><td>"+chips+"</td>"+
+      '<td><button class="mini" data-acao="duplicar" data-id="'+e.id+'">duplicar</button> '+
+      '<button class="mini excluir" data-acao="excluir" data-id="'+e.id+'">excluir</button></td></tr>';
+  }).join("")||'<tr><td colspan="4" class="vazio">Nenhuma chave com esse filtro.</td></tr>';
+}
+function renderCoverageQA(issues){
+  const cov=coverageOf(set);
+  $("tabelaCobertura").innerHTML=Object.entries(cov).map(([code,c])=>
+    "<tr><td><b>"+esc(code)+"</b> "+esc(c.label)+"</td>"+
+    "<td>"+c.translated+"/"+c.total+" · "+String(c.translatedPct).replace(".",",")+"%</td>"+
+    '<td><div class="barra"><i style="width:'+c.translatedPct+'%"></i></div></td>'+
+    "<td>"+c.clean+"/"+c.total+" · "+String(c.cleanPct).replace(".",",")+"%</td>"+
+    '<td><div class="barra prob"><i style="width:'+c.cleanPct+'%"></i></div></td></tr>').join("");
+  $("qaTitulo").textContent="Problemas encontrados: "+issues.length;
+  const QA_LABEL={"faltando":"faltando","plural-faltando":"plural faltando",
+    "variavel-faltando":"variável faltando","variavel-sobrando":"variável sobrando",
+    "comprimento-longo":"comprimento longo","comprimento-curto":"comprimento curto",
+    "pontuacao":"pontuação","espacos":"espaços","placeholder-malformado":"placeholder malformado",
+    "chave-duplicada":"chave duplicada"};
+  $("qaLista").innerHTML=issues.map(i=>
+    '<li data-key="'+esc(i.key)+'"><span class="txt"><span class="qaTipo">'+esc(QA_LABEL[i.type]||i.type)+"</span> · "+
+    '<span class="chave">'+esc(i.key)+"</span> — "+esc(i.detail)+"</span></li>").join("")||
+    '<li class="vazio">Nenhum problema — QA limpo! 🎉</li>';
+}
+function textFields(prefix,label,value,plural){
+  if(!plural) return '<label for="'+prefix+'">'+esc(label)+'</label>'+
+    '<textarea id="'+prefix+'" rows="2">'+esc(value)+"</textarea>";
+  return '<div class="grid2"><div><label for="'+prefix+'-one">'+esc(label)+' — one</label>'+
+    '<textarea id="'+prefix+'-one" rows="2">'+esc(value.one)+"</textarea></div>"+
+    '<div><label for="'+prefix+'-other">'+esc(label)+' — other</label>'+
+    '<textarea id="'+prefix+'-other" rows="2">'+esc(value.other)+"</textarea></div></div>";
+}
+function renderEditor(){
+  const e=selected(); if(!e) return;
+  $("edChave").value=e.key; $("edContexto").value=e.context||""; $("edPlural").checked=!!e.plural;
+  $("edFonte").innerHTML=textFields("ed-fonte","Fonte (pt-BR)",e.source,e.plural);
+  $("edTraducoes").innerHTML=set.languages.map(l=>
+    textFields("ed-"+l.code,l.code+" — "+l.label,normText(e.translations[l.code],e.plural),e.plural)).join("");
+  bindEditorFields();
+}
+function readField(prefix,plural){
+  if(!plural) return $(prefix).value;
+  return {one:$(prefix+"-one").value,other:$(prefix+"-other").value};
+}
+function bindEditorFields(){
+  const e=selected(); if(!e) return;
+  const onEdit=()=>{
+    e.source=readField("ed-fonte",e.plural);
+    for(const l of set.languages) e.translations[l.code]=readField("ed-"+l.code,e.plural);
+    autosave(); renderDynamic();
+  };
+  document.querySelectorAll("#edFonte textarea,#edTraducoes textarea")
+    .forEach(t=>t.addEventListener("input",onEdit));
+}
+function previewEntry(){ return set.entries.find(e=>e.key===preview.key)||set.entries[0]||null; }
+function renderPreviewVars(){
+  const e=previewEntry(); if(!e){ $("pvVars").innerHTML=""; return; }
+  const all=new Set();
+  for(const [,t] of formsOf(e,e.source)) for(const v of varsOf(t)) all.add(v);
+  $("pvVars").innerHTML=[...all].map(v=>
+    '<div><label for="pv-var-'+esc(v)+'">{'+esc(v)+'}</label>'+
+    '<input id="pv-var-'+esc(v)+'" data-var="'+esc(v)+'" type="text" value="'+
+    esc(v==="quantidade"?String(preview.qty):(preview.vars[v]??""))+'"></div>').join("");
+  document.querySelectorAll("#pvVars input").forEach(inp=>inp.addEventListener("input",()=>{
+    preview.vars[inp.dataset.var]=inp.value;
+    if(inp.dataset.var==="quantidade"){ preview.qty=Number(inp.value)||0; $("pvQtd").value=preview.qty; }
+    renderPreviewText();
+  }));
+}
+function renderTextFor(entry,lang,qty,vars){
+  let raw,fallback=false;
+  if(lang==="pseudo"){ raw=pickText(entry,entry.source,"pt",qty); raw=pseudo(raw); }
+  else if(lang==="pt"){ raw=pickText(entry,entry.source,"pt",qty); }
+  else{
+    const v=normText(entry.translations[lang],entry.plural);
+    raw=pickText(entry,v,lang,qty);
+    if(!String(raw).trim()){ raw=pickText(entry,entry.source,"pt",qty); fallback=true; }
+  }
+  const text=String(raw).replace(/\{([A-Za-z0-9_]+)\}/g,(m,v)=>
+    v==="quantidade"?String(qty):(vars[v]!==undefined&&vars[v]!==""?vars[v]:m));
+  return {text,fallback};
+}
+function renderPreviewText(){
+  const e=previewEntry(); if(!e) return;
+  const {text,fallback}=renderTextFor(e,preview.lang,preview.qty,preview.vars);
+  $("dialogoTexto").textContent=text;
+  $("dialogoChave").textContent=e.key+" · "+preview.lang+
+    (e.plural?" · forma "+pluralForm(preview.lang==="pseudo"?"pt":preview.lang,preview.qty)+" (qtd "+preview.qty+")":"")+
+    (fallback?" · tradução faltando, mostrando a fonte":"");
+  const menuKeys=["menu.jogar","menu.opcoes","menu.sair"];
+  $("hudChips").innerHTML=menuKeys.map(k=>{
+    const me=set.entries.find(x=>x.key===k); if(!me) return "";
+    return '<span class="hudBtn">'+esc(renderTextFor(me,preview.lang,preview.qty,preview.vars).text)+"</span>";
+  }).join("");
+}
+function renderLibrary(){
+  const lib=library();
+  $("bibliotecaLista").innerHTML=lib.map((item,i)=>
+    '<li><span class="txt"><b>'+esc(item.name)+"</b> · "+item.entries.length+" chaves</span>"+
+    '<span class="botoes"><button class="mini" data-lib-abrir="'+i+'">abrir</button>'+
+    '<button class="mini excluir" data-lib-excluir="'+i+'">excluir</button></span></li>').join("")||
+    '<li class="vazio">Biblioteca vazia — salve o conjunto atual para reutilizar depois.</li>';
+}
+function renderDynamic(){ $("pvQtd").value=preview.qty; const issues=qaOf(set); renderSelects(); renderTable(issues);
+  renderCoverageQA(issues); renderPreviewVars(); renderPreviewText(); }
+function renderAll(){ $("nomeConjunto").value=set.name; renderDynamic(); renderEditor(); renderLibrary(); }
+function selectEntry(id,focusEditor){
+  selectedId=id; const e=selected(); if(!e) return;
+  preview.key=e.key; renderAll();
+  if(focusEditor) $("cardEditor").scrollIntoView({block:"start",behavior:"smooth"});
+}
+
+/* ---------- acoes ---------- */
+$("nomeConjunto").addEventListener("input",()=>{ set.name=$("nomeConjunto").value; autosave(); });
+$("btnPreset").addEventListener("click",()=>{ set=preset(); selectedId=set.entries[0].id;
+  preview={key:"dialogo.saudacao",lang:"pt",qty:2,vars:{nome:"Lia",quantidade:"2",atual:"80",maximo:"100",preco:"30"}};
+  autosave(); renderAll(); msg("Exemplo “Textos de Aurel” carregado (genérico, não-cânone)."); });
+$("btnNovo").addEventListener("click",()=>{ set=emptySet(); selectedId=set.entries[0].id;
+  preview.key="menu.jogar"; autosave(); renderAll(); msg("Conjunto novo criado com en/es/fr/de/ja."); });
+$("btnBibliotecaSalvar").addEventListener("click",()=>{
+  const lib=library().filter(x=>x.name!==set.name);
+  lib.push(JSON.parse(exportProject(set))); saveLibrary(lib); renderLibrary();
+  msg("“"+set.name+"” salvo na biblioteca."); });
+$("bibliotecaLista").addEventListener("click",ev=>{
+  const abrir=ev.target.dataset.libAbrir, excluir=ev.target.dataset.libExcluir;
+  const lib=library();
+  if(abrir!==undefined){ const r=validateSet(lib[Number(abrir)]);
+    if(r.ok){ set=r.set; selectedId=set.entries[0]&&set.entries[0].id;
+      preview.key=set.entries[0]?set.entries[0].key:""; autosave(); renderAll();
+      msg("Conjunto “"+set.name+"” aberto da biblioteca."); } }
+  if(excluir!==undefined){ lib.splice(Number(excluir),1); saveLibrary(lib); renderLibrary(); }
+});
+$("tabelaChaves").addEventListener("click",ev=>{
+  const btn=ev.target.closest("button[data-acao]");
+  if(btn){ ev.stopPropagation(); const e=set.entries.find(x=>x.id===btn.dataset.id); if(!e) return;
+    if(btn.dataset.acao==="duplicar"){ const c=clone(e); c.id=uid(); c.key=e.key+".copia";
+      set.entries.splice(set.entries.indexOf(e)+1,0,c); selectEntry(c.id,false);
+      msg("Chave duplicada como "+c.key+"."); }
+    else{ set.entries=set.entries.filter(x=>x.id!==e.id);
+      if(selectedId===e.id) selectedId=set.entries[0]&&set.entries[0].id;
+      autosave(); renderAll(); msg("Chave "+e.key+" excluída."); }
+    autosave(); return; }
+  const tr=ev.target.closest("tr[data-id]"); if(tr) selectEntry(tr.dataset.id,false);
+});
+$("btnNovaChave").addEventListener("click",()=>{
+  let n=set.entries.length+1, key="nova.chave"+n;
+  while(set.entries.some(e=>e.key===key)) key="nova.chave"+(++n);
+  const e={id:uid(),key,context:"",plural:false,source:"",translations:{}};
+  for(const l of set.languages) e.translations[l.code]="";
+  set.entries.push(e); selectEntry(e.id,true); autosave(); msg("Chave "+key+" criada — edite ao lado.");
+});
+for(const id of ["busca","prefixo","filtro","filtroIdioma"])
+  $(id).addEventListener("input",()=>renderDynamic());
+$("qaLista").addEventListener("click",ev=>{
+  const li=ev.target.closest("li[data-key]"); if(!li) return;
+  const e=set.entries.find(x=>x.key===li.dataset.key); if(e) selectEntry(e.id,true);
+});
+$("edChave").addEventListener("input",()=>{ const e=selected(); if(!e) return;
+  e.key=$("edChave").value; preview.key=e.key; autosave(); renderDynamic(); });
+$("edContexto").addEventListener("input",()=>{ const e=selected(); if(!e) return;
+  e.context=$("edContexto").value; autosave(); });
+$("edPlural").addEventListener("change",()=>{ const e=selected(); if(!e) return;
+  e.plural=$("edPlural").checked;
+  e.source=normText(e.source,e.plural);
+  for(const l of set.languages) e.translations[l.code]=normText(e.translations[l.code],e.plural);
+  autosave(); renderAll();
+  msg(e.plural?"Plural ligado: preencha as formas one/other (aviso no QA se faltar).":"Plural desligado."); });
+$("btnAddIdioma").addEventListener("click",()=>{
+  const r=addLanguage($("novoCodigo").value.trim(),$("novoNome").value.trim());
+  msg(r.ok?"Idioma "+r.code+" adicionado.":"⚠ "+r.error);
+  if(r.ok){ $("novoCodigo").value=""; $("novoNome").value=""; }
+});
+function addLanguage(code,label){
+  code=String(code||"").trim();
+  if(!/^[A-Za-z]{2,3}(-[A-Za-z0-9]+)?$/.test(code)) return {ok:false,error:"código inválido (ex.: de, ja, pt-BR)"};
+  if(code.toLowerCase()==="pt"||code.toLowerCase()==="pt-br") return {ok:false,error:"pt-BR já é a fonte"};
+  if(set.languages.some(l=>l.code===code)) return {ok:false,error:"idioma já existe: "+code};
+  set.languages.push({code,label:label||code});
+  for(const e of set.entries) e.translations[code]=normText("",e.plural);
+  autosave(); renderAll(); return {ok:true,code};
+}
+$("pvChave").addEventListener("change",()=>{ preview.key=$("pvChave").value;
+  const e=previewEntry(); if(e) selectedId=e.id; renderAll(); });
+$("pvIdioma").addEventListener("change",()=>{ preview.lang=$("pvIdioma").value; renderPreviewText(); });
+$("pvQtd").addEventListener("input",()=>{ preview.qty=Number($("pvQtd").value)||0;
+  preview.vars.quantidade=String(preview.qty); renderPreviewVars(); renderPreviewText(); });
+function download(name,text){
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([text],{type:"text/plain;charset=utf-8"}));
+  a.download=name; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+$("btnExportar").addEventListener("click",()=>{
+  const formato=$("expFormato").value, code=$("expIdioma").value;
+  let text,name;
+  if(formato==="json-idioma"){ text=exportLangJSON(set,code); name=code+".json"; }
+  else if(formato==="csv"){ text=exportCSV(set); name="localizationforge.csv"; }
+  else if(formato==="po"){ text=exportPO(set,code); name=code+".po"; }
+  else{ text=exportProject(set); name="localizationforge-projeto.json"; }
+  $("saida").value=text; download(name,text); msg("Exportado: "+name);
+});
+$("btnImportarIdioma").addEventListener("click",()=>{
+  const code=$("expIdioma").value;
+  const r=importLangJSONText(set,code,$("saida").value);
+  if(!r.ok){ msg("⚠ Importação recusada: "+r.error); return; }
+  autosave(); renderAll();
+  msg("JSON de "+code+" mesclado: "+r.updated+" atualizadas, "+r.created+" criadas.");
+});
+$("btnImportarProjeto").addEventListener("click",()=>{
+  const r=importProjectText($("saida").value);
+  if(!r.ok){ msg("⚠ Importação recusada: "+r.error); return; }
+  set=r.set; selectedId=set.entries[0]&&set.entries[0].id;
+  preview.key=set.entries[0]?set.entries[0].key:"";
+  autosave(); renderAll(); msg("Projeto “"+set.name+"” importado.");
+});
+
+/* ---------- API publica (testes / console) ---------- */
+window.LocalizationForge={
+  version:"1.0.0",
+  state:()=>({name:set.name,languages:clone(set.languages),totalKeys:set.entries.length,
+    selectedKey:selected()?selected().key:null,preview:clone(preview)}),
+  getSet:()=>clone({name:set.name,languages:set.languages,entries:set.entries}),
+  setSet:(raw)=>{ const r=validateSet(raw&&raw.app?raw:{app:"localizationforge",...raw});
+    if(!r.ok) return r; set=r.set; selectedId=set.entries[0]&&set.entries[0].id;
+    preview.key=set.entries[0]?set.entries[0].key:""; autosave(); renderAll(); return {ok:true}; },
+  loadPreset:()=>{ $("btnPreset").click(); return {ok:true}; },
+  qa:()=>qaOf(set),
+  coverage:()=>coverageOf(set),
+  plural:(code,n)=>pluralForm(code,n),
+  pseudo:(text)=>pseudo(text),
+  exportLangJSON:(code)=>exportLangJSON(set,code),
+  exportCSV:()=>exportCSV(set),
+  exportPO:(code)=>exportPO(set,code),
+  exportProject:()=>exportProject(set),
+  importProject:(text)=>{ const r=importProjectText(text); if(!r.ok) return r;
+    set=r.set; selectedId=set.entries[0]&&set.entries[0].id;
+    preview.key=set.entries[0]?set.entries[0].key:""; autosave(); renderAll(); return {ok:true}; },
+  importLangJSON:(code,text)=>{ const r=importLangJSONText(set,code,text);
+    if(r.ok){ autosave(); renderAll(); } return r; },
+  addLanguage:(code,label)=>addLanguage(code,label),
+  selectKey:(key)=>{ const e=set.entries.find(x=>x.key===key);
+    if(!e) return {ok:false,error:"chave não encontrada: "+key};
+    selectEntry(e.id,false); return {ok:true}; },
+  setPreview:(p)=>{ Object.assign(preview,p||{});
+    if(p&&p.vars) preview.vars={...preview.vars,...p.vars};
+    renderAll(); return clone(preview); },
+  previewText:()=>{ const e=previewEntry(); if(!e) return "";
+    return renderTextFor(e,preview.lang,preview.qty,preview.vars).text; }
+};
+
+/* ---------- boot ---------- */
+loadAutosave();
+if(!previewEntry()) preview.key=set.entries[0]?set.entries[0].key:"";
+renderAll();
+</script>
+</body>
+</html>
